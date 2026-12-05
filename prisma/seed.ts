@@ -416,6 +416,49 @@ export async function seed(): Promise<void> {
   ]);
   await ensureBuildings();
   await ensureFinance();
+  await ensureSalesStory();
+}
+
+async function ensureSalesStory(): Promise<void> {
+  const org = await ownerDb.organization.findUnique({ where: { slug: "red-earth" } });
+  const sales = await ownerDb.user.findUnique({ where: { email: "sana.pillai@red-earth.example" } });
+  if (!org || !sales) return;
+  const existing = await ownerDb.booking.count({ where: { organizationId: org.id } });
+  if (existing > 0) return;
+  const project = await ownerDb.project.findFirst({ where: { organizationId: org.id, code: "SAFFRON" } });
+  const unit = project
+    ? await ownerDb.unit.findFirst({ where: { projectId: project.id, flatNumber: "A-G01", deletedAt: null } })
+    : null;
+  if (!project || !unit) return;
+  const { addLead, bookFlat, raiseDemand } = await import("../src/server/sales");
+  const ctx = {
+    organizationId: org.id,
+    userId: sales.id,
+    role: "SALES" as const,
+    partyId: null,
+    ipAddress: null,
+    userAgent: "seed",
+    deviceId: null,
+    requestId: "seed-sales",
+  };
+  const lead = await addLead(ctx, {
+    name: "Meera Iyer",
+    phone: "+919800011122",
+    projectId: project.id,
+    source: "Walk-in",
+  });
+  const booking = await bookFlat(ctx, {
+    leadId: lead.id,
+    unitId: unit.id,
+    buyerName: "Meera Iyer",
+    baseRupees: "5000000",
+    chargesRupees: "0",
+    intraState: true,
+  });
+  const first = await ownerDb.demandScheduleItem.findFirst({
+    where: { bookingId: booking.id, milestone: "ON_BOOKING" },
+  });
+  if (first) await raiseDemand(ctx, first.id);
 }
 
 async function ensureFinance(): Promise<void> {
@@ -474,6 +517,15 @@ async function seedBooks(input: {
   const costs = await ownerDb.glAccount.findFirst({ where: { organizationId: org.id, code: "5000" } });
   if (!costs) {
     await addAccount(ctx, { code: "5000", name: "Site costs", accountType: "EXPENSE", normalBalance: "DEBIT" });
+  }
+  const advances = await ownerDb.glAccount.findFirst({ where: { organizationId: org.id, code: "2100" } });
+  if (!advances) {
+    await addAccount(ctx, {
+      code: "2100",
+      name: "Customer advances",
+      accountType: "LIABILITY",
+      normalBalance: "CREDIT",
+    });
   }
   const cashBox = await ownerDb.bankAccount.findFirst({ where: { glAccountId: cash.id } });
   if (!cashBox) {
