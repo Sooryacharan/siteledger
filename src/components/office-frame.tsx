@@ -21,6 +21,9 @@ export function OfficeFrame({
             <Link href="/" className="text-sm font-semibold tracking-tight">
               SiteLedger
             </Link>
+            <Link href="/dashboard" className="text-sm text-[#8a5a2a]">
+              Dashboard
+            </Link>
             <Link href="/projects" className="text-sm text-[#8a5a2a]">
               Projects
             </Link>
