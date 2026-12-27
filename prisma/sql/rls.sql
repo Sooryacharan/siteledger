@@ -261,10 +261,17 @@ BEGIN
       AND NOT (c.table_name = ANY (portal))
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS staff_only ON %I', rec.table_name);
-    EXECUTE format(
-      'CREATE POLICY staff_only ON %I AS RESTRICTIVE FOR ALL TO siteledger_app USING (app.is_staff()) WITH CHECK (app.is_staff())',
-      rec.table_name
-    );
+    IF rec.table_name = 'audit_events' THEN
+      EXECUTE format(
+        'CREATE POLICY staff_only ON %I AS RESTRICTIVE FOR ALL TO siteledger_app USING (app.is_staff() OR (app.role() = ''VENDOR'' AND actor_id = app.user_id())) WITH CHECK (app.is_staff() OR app.role() = ''VENDOR'')',
+        rec.table_name
+      );
+    ELSE
+      EXECUTE format(
+        'CREATE POLICY staff_only ON %I AS RESTRICTIVE FOR ALL TO siteledger_app USING (app.is_staff()) WITH CHECK (app.is_staff())',
+        rec.table_name
+      );
+    END IF;
   END LOOP;
 END $$;
 

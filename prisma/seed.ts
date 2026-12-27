@@ -417,6 +417,105 @@ export async function seed(): Promise<void> {
   await ensureBuildings();
   await ensureFinance();
   await ensureSalesStory();
+  await ensureVendors();
+}
+
+async function ensureVendors(): Promise<void> {
+  const org = await ownerDb.organization.findUnique({ where: { slug: "red-earth" } });
+  const manager = await ownerDb.user.findUnique({ where: { email: "leela.menon@red-earth.example" } });
+  const engineer = await ownerDb.user.findUnique({ where: { email: "imran.qureshi@red-earth.example" } });
+  const finance = await ownerDb.user.findUnique({ where: { email: "dev.krishnan@red-earth.example" } });
+  const vendorUser = await ownerDb.user.findUnique({ where: { email: "meena.kulkarni@kaveri-cement.example" } });
+  if (!org || !manager || !engineer || !finance || !vendorUser) return;
+  await ownerDb.tdsSection.upsert({
+    where: { code: "194C" },
+    update: {},
+    create: {
+      code: "194C",
+      description: "Payment to a contractor",
+      ratePercent: "2",
+      thresholdPaise: 3_000_000n,
+    },
+  });
+  const financeCtx = {
+    organizationId: org.id,
+    userId: finance.id,
+    role: "FINANCE" as const,
+    partyId: null,
+    ipAddress: null,
+    userAgent: "seed",
+    deviceId: null,
+    requestId: "seed-vendors",
+  };
+  const accounts = [
+    { code: "1400", name: "GST paid on purchases", accountType: "ASSET" as const, normalBalance: "DEBIT" as const },
+    { code: "2200", name: "Owed to vendors", accountType: "LIABILITY" as const, normalBalance: "CREDIT" as const },
+    { code: "2300", name: "Tax withheld for the government", accountType: "LIABILITY" as const, normalBalance: "CREDIT" as const },
+  ];
+  for (const account of accounts) {
+    const existing = await ownerDb.glAccount.findFirst({ where: { organizationId: org.id, code: account.code } });
+    if (!existing) await addAccount(financeCtx, account);
+  }
+  const existingInvoice = await ownerDb.vendorInvoice.count({ where: { organizationId: org.id } });
+  if (existingInvoice > 0) return;
+  const started = await ownerDb.indent.findFirst({ where: { organizationId: org.id, deletedAt: null } });
+  if (started) {
+    await ownerDb.indent.update({ where: { id: started.id }, data: { deletedAt: new Date() } });
+  }
+  const project = await ownerDb.project.findFirst({ where: { organizationId: org.id, code: "SAFFRON" } });
+  const kaveri = await ownerDb.party.findFirst({ where: { organizationId: org.id, displayName: "Kaveri Cement" } });
+  if (!project || !kaveri) return;
+  const managerCtx = { ...financeCtx, userId: manager.id, role: "PROJECT_MANAGER" as const, requestId: "seed-indent" };
+  const engineerCtx = { ...financeCtx, userId: engineer.id, role: "SITE_ENGINEER" as const, requestId: "seed-grn" };
+  const vendorCtx = {
+    ...financeCtx,
+    userId: vendorUser.id,
+    role: "VENDOR" as const,
+    partyId: kaveri.id,
+    requestId: "seed-vendor-bill",
+  };
+  const { addQuote, chooseQuote, ensureCement, matchInvoice, postInvoice, raiseIndent, receiveGoods, recordInvoice } =
+    await import("../src/server/vendors");
+  const ready = await ensureCement(managerCtx, project.id);
+  const indent = await raiseIndent(managerCtx, {
+    projectId: project.id,
+    materialId: ready.material.id,
+    quantity: "100",
+    neededOn: "2026-04-18",
+  });
+  let nandi = await ownerDb.party.findFirst({ where: { organizationId: org.id, displayName: "Nandi Sand" } });
+  if (!nandi) {
+    nandi = await ownerDb.party.create({
+      data: {
+        organizationId: org.id,
+        kind: "COMPANY",
+        legalName: "Nandi Sand Traders",
+        displayName: "Nandi Sand",
+        isVendor: true,
+      },
+    });
+  }
+  await addQuote(managerCtx, { indentId: indent.id, vendorPartyId: kaveri.id, rateRupees: "400", quoteDate: "2026-04-12" });
+  await addQuote(managerCtx, { indentId: indent.id, vendorPartyId: nandi.id, rateRupees: "420", quoteDate: "2026-04-12" });
+  const quotes = await ownerDb.vendorQuote.findMany({ where: { indentId: indent.id } });
+  const chosen = quotes.find((quote) => quote.vendorPartyId === kaveri.id);
+  if (!chosen) return;
+  const order = await chooseQuote(managerCtx, {
+    indentId: indent.id,
+    quoteId: chosen.id,
+    reason: "Kaveri can deliver this week at the lower rate",
+  });
+  await receiveGoods(engineerCtx, { purchaseOrderId: order.id, receivedOn: "2026-04-16", acceptedQuantity: "100" });
+  const invoice = await recordInvoice(vendorCtx, {
+    purchaseOrderId: order.id,
+    invoiceNumber: "KC-1001",
+    invoiceDate: "2026-04-17",
+    quantity: "100",
+    rateRupees: "400",
+    intraState: true,
+  });
+  await matchInvoice(managerCtx, invoice.id);
+  await postInvoice(financeCtx, invoice.id);
 }
 
 async function ensureSalesStory(): Promise<void> {
