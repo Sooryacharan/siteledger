@@ -69,7 +69,13 @@ export default async function Home() {
                 as {membership.role.replace(/_/g, " ").toLowerCase()}.
               </p>
               {membership.role === "VENDOR" || membership.role === "CUSTOMER" ? (
-                <p>The project list is for the office. Your own orders and payments stay in the portal, which is not built yet.</p>
+                <p>
+                  {membership.role === "VENDOR" ? (
+                    <Link href="/portal/vendor" className="font-medium text-[#8a5a2a]">Open your vendor page</Link>
+                  ) : (
+                    "The customer page is not open yet."
+                  )}
+                </p>
               ) : (
                 <span className="flex gap-4">
                   <Link href="/projects" className="font-medium text-[#8a5a2a]">

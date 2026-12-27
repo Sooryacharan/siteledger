@@ -59,7 +59,32 @@ const ENTITY_TYPE: Record<string, RecordRef> = {
   BankAccount: "BANK_ACCOUNT",
   JournalEntry: "JOURNAL_ENTRY",
   JournalLine: "JOURNAL_LINE",
+  PartyBankAccount: "PARTY_BANK_ACCOUNT",
+  PartyContact: "PARTY_CONTACT",
+  VendorProfile: "VENDOR_PROFILE",
+  Material: "MATERIAL",
+  Store: "STORE",
+  Indent: "INDENT",
+  IndentLine: "INDENT_LINE",
+  VendorQuote: "VENDOR_QUOTE",
+  VendorQuoteLine: "VENDOR_QUOTE_LINE",
+  QuoteComparison: "QUOTE_COMPARISON",
+  PurchaseOrder: "PURCHASE_ORDER",
+  PurchaseOrderLine: "PURCHASE_ORDER_LINE",
+  GoodsReceipt: "GOODS_RECEIPT",
+  GoodsReceiptLine: "GOODS_RECEIPT_LINE",
+  VendorInvoice: "VENDOR_INVOICE",
+  VendorInvoiceLine: "VENDOR_INVOICE_LINE",
+  ThreeWayMatch: "THREE_WAY_MATCH",
+  ThreeWayMatchLine: "THREE_WAY_MATCH_LINE",
+  StockLedgerEntry: "STOCK_LEDGER",
+  Document: "DOCUMENT",
+  Payment: "PAYMENT",
+  PaymentAllocation: "PAYMENT_ALLOCATION",
+  PaymentSourceLink: "PAYMENT_SOURCE_LINK",
 };
+
+const VENDOR_UPLOAD = new Set(["VendorInvoice", "VendorInvoiceLine", "Document"]);
 
 function delegateKey(model: string): string {
   return model.charAt(0).toLowerCase() + model.slice(1);
@@ -208,7 +233,11 @@ function extend(base: PrismaClient) {
           if (!entityType) {
             throw new AccessError(`${model} is not on the audit map`, "AUDIT");
           }
-          if (!can(store.ctx.role, "write")) {
+          const vendorUpload =
+            store.ctx.role === "VENDOR" &&
+            can(store.ctx.role, "invoice.upload") &&
+            VENDOR_UPLOAD.has(model);
+          if (!can(store.ctx.role, "write") && !vendorUpload) {
             throw new AccessError(`${store.ctx.role} cannot write`, "FORBIDDEN");
           }
 
