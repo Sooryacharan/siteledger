@@ -82,6 +82,12 @@ const ENTITY_TYPE: Record<string, RecordRef> = {
   Payment: "PAYMENT",
   PaymentAllocation: "PAYMENT_ALLOCATION",
   PaymentSourceLink: "PAYMENT_SOURCE_LINK",
+  CapitalContribution: "CAPITAL_CONTRIBUTION",
+  ProfitSharingAgreement: "PROFIT_SHARING_AGREEMENT",
+  ProfitSharingRule: "PROFIT_SHARING_RULE",
+  UnitAllocation: "UNIT_ALLOCATION",
+  ShareComputation: "SHARE_COMPUTATION",
+  ShareLedgerEntry: "SHARE_LEDGER",
 };
 
 const VENDOR_UPLOAD = new Set(["VendorInvoice", "VendorInvoiceLine", "Document"]);

@@ -418,6 +418,93 @@ export async function seed(): Promise<void> {
   await ensureFinance();
   await ensureSalesStory();
   await ensureVendors();
+  await ensurePartners();
+}
+
+async function ensurePartners(): Promise<void> {
+  const org = await ownerDb.organization.findUnique({ where: { slug: "red-earth" } });
+  const finance = await ownerDb.user.findUnique({ where: { email: "dev.krishnan@red-earth.example" } });
+  if (!org || !finance) return;
+  const ctx = {
+    organizationId: org.id,
+    userId: finance.id,
+    role: "FINANCE" as const,
+    partyId: null,
+    ipAddress: null,
+    userAgent: "seed",
+    deviceId: null,
+    requestId: "seed-partners",
+  };
+  const accounts = [
+    { code: "1500", name: "Land", accountType: "ASSET" as const, normalBalance: "DEBIT" as const },
+    { code: "2400", name: "Partner loans", accountType: "LIABILITY" as const, normalBalance: "CREDIT" as const },
+    { code: "3100", name: "Partner capital", accountType: "EQUITY" as const, normalBalance: "CREDIT" as const },
+    { code: "3900", name: "Profit set aside for partners", accountType: "EQUITY" as const, normalBalance: "DEBIT" as const },
+  ];
+  for (const account of accounts) {
+    const existing = await ownerDb.glAccount.findFirst({ where: { organizationId: org.id, code: account.code } });
+    if (!existing) await addAccount(ctx, account);
+  }
+  const computed = await ownerDb.shareComputation.count({ where: { organizationId: org.id } });
+  if (computed > 0) return;
+  const project = await ownerDb.project.findFirst({ where: { organizationId: org.id, code: "SAFFRON" } });
+  const bank = await ownerDb.bankAccount.findFirst({ where: { organizationId: org.id, isCash: false } });
+  const unit = project
+    ? await ownerDb.unit.findFirst({ where: { projectId: project.id, flatNumber: "A-101", deletedAt: null } })
+    : null;
+  if (!project || !bank || !unit) return;
+  const { addPartner, allocateUnit, computeShare, recordContribution, saveAgreement } = await import("../src/server/partners");
+  const anika =
+    (await ownerDb.party.findFirst({ where: { organizationId: org.id, displayName: "Anika Shah" } })) ??
+    (await addPartner(ctx, "Anika Shah"));
+  const rohit =
+    (await ownerDb.party.findFirst({ where: { organizationId: org.id, displayName: "Rohit Menon" } })) ??
+    (await addPartner(ctx, "Rohit Menon"));
+  const alreadyIn = await ownerDb.capitalContribution.count({ where: { organizationId: org.id } });
+  if (alreadyIn === 0) {
+    await recordContribution(ctx, {
+      projectId: project.id,
+      partnerPartyId: anika.id,
+      contributedOn: "2026-04-01",
+      rupees: "500000",
+      instrument: "EQUITY",
+      bankAccountId: bank.id,
+      note: "",
+    });
+    await recordContribution(ctx, {
+      projectId: project.id,
+      partnerPartyId: rohit.id,
+      contributedOn: "2026-04-01",
+      rupees: "200000",
+      instrument: "LOAN",
+      bankAccountId: bank.id,
+      note: "Partner loan",
+    });
+  }
+  const agreement = await ownerDb.profitSharingAgreement.findFirst({
+    where: { organizationId: org.id, projectId: project.id, status: "POSTED", deletedAt: null },
+  });
+  if (!agreement) await saveAgreement(ctx, {
+    projectId: project.id,
+    name: "Saffron share",
+    effectiveFrom: "2026-04-01",
+    hurdlePartnerId: anika.id,
+    hurdleRate: "12",
+    residual: [
+      { partnerPartyId: anika.id, percent: "60", absorbsRounding: false },
+      { partnerPartyId: rohit.id, percent: "40", absorbsRounding: true },
+    ],
+  });
+  await computeShare(ctx, { projectId: project.id, asOf: "2026-04-30" });
+  const allocated = await ownerDb.unitAllocation.findFirst({ where: { unitId: unit.id, deletedAt: null } });
+  if (!allocated) {
+    await allocateUnit(ctx, {
+      projectId: project.id,
+      unitId: unit.id,
+      partnerPartyId: anika.id,
+      effectiveFrom: "2026-04-01",
+    });
+  }
 }
 
 async function ensureVendors(): Promise<void> {

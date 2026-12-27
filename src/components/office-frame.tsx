@@ -30,6 +30,9 @@ export function OfficeFrame({
             <Link href="/vendors" className="text-sm text-[#8a5a2a]">
               Vendors
             </Link>
+            <Link href="/partners" className="text-sm text-[#8a5a2a]">
+              Partners
+            </Link>
             <Link href="/finance" className="text-sm text-[#8a5a2a]">
               Books
             </Link>
