@@ -1,5 +1,6 @@
-# Local PostgreSQL 16 for migrations and integration tests.
-# The app role password matches .env.example. It is a local placeholder.
+# Local PostgreSQL 16 and the SiteLedger app.
+# The passwords below are local placeholders, the same ones in .env.example.
+# This file does not deploy to any host.
 
 services:
   postgres:
@@ -15,3 +16,20 @@ services:
       interval: 2s
       timeout: 5s
       retries: 20
+    volumes:
+      - siteledger-pg:/var/lib/postgresql/data
+
+  app:
+    build: .
+    ports:
+      - "43123:43123"
+    environment:
+      DATABASE_URL: postgresql://siteledger:siteledger@postgres:5432/siteledger?schema=public
+      APP_DATABASE_URL: postgresql://siteledger_app:siteledger_app@postgres:5432/siteledger?schema=public
+      AUTH_EXPOSE_SIGNIN_TOKEN: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  siteledger-pg:

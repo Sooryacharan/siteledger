@@ -1,6 +1,6 @@
 # SiteLedger
 
-SiteLedger is a CRM and project-finance ledger for a real-estate developer. Step 3 adds auth, roles, and the audit log on top of the step 1 data model. Module screens come later.
+SiteLedger is a CRM and project-finance ledger for a real-estate developer. The office screens cover projects, sales, vendors, partners, materials, contractors, the books, and the owner dashboard.
 
 The product brief is in [docs/SPEC.md](docs/SPEC.md). The design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The entity diagrams are in [docs/ER.md](docs/ER.md).
 
@@ -15,6 +15,7 @@ The product brief is in [docs/SPEC.md](docs/SPEC.md). The design is in [docs/ARC
 - Seed data for two fictional firms, Red Earth Developers and Blue Basin Estates. Red Earth includes Saffron Heights, with flats and one area warning.
 - A projects screen: phases, towers, floors, flats, and the built-versus-approved area check.
 - The books: chart of accounts, balanced journals in paise, accounting periods, bank and cash balances, and payment approvals.
+- Sales, vendors, partners, materials, contractors, and the owner dashboard.
 
 ## Run the status page
 
@@ -58,9 +59,17 @@ npm run test:integration
 - a payment under ₹10,000 is auto-approved with no person on the action, and the maker cannot approve a larger one
 - finance cannot reopen a locked period, and an owner can, with the reopen logged
 
+## Docker
+
+```bash
+docker compose up -d --build
+```
+
+That starts Postgres and the app. The deploy notes are in [docs/DEPLOY.md](docs/DEPLOY.md). They do not create a hosting account.
+
 ## What is not in this step
 
-Module screens, background jobs, file storage, and a deployment guide. The proposed build order is in the architecture doc. Finance core comes before any module posts money.
+Background jobs, file storage, and a mail sender. The proposed build order is in the architecture doc. Finance core comes before any module posts money.
 
 ## Stack pinned for this step
 
