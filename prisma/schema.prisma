@@ -223,6 +223,7 @@ enum ShareEntryType {
 enum CapitalInstrument {
   EQUITY
   LAND
+  LOAN
   OTHER
 }
 
@@ -616,6 +617,9 @@ enum RecordRef {
   DOCUMENT
   PAYMENT_ALLOCATION
   PAYMENT_SOURCE_LINK
+  PROFIT_SHARING_RULE
+  UNIT_ALLOCATION
+  SHARE_LEDGER
 }
 
 enum OcrStatus {
