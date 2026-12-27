@@ -419,6 +419,57 @@ export async function seed(): Promise<void> {
   await ensureSalesStory();
   await ensureVendors();
   await ensurePartners();
+  await ensureMaterials();
+}
+
+async function ensureMaterials(): Promise<void> {
+  const org = await ownerDb.organization.findUnique({ where: { slug: "red-earth" } });
+  const engineer = await ownerDb.user.findUnique({ where: { email: "imran.qureshi@red-earth.example" } });
+  const project = org
+    ? await ownerDb.project.findFirst({ where: { organizationId: org.id, code: "SAFFRON" } })
+    : null;
+  const material = org ? await ownerDb.material.findFirst({ where: { organizationId: org.id, sku: "CEM-OPC" } }) : null;
+  if (!org || !engineer || !project || !material) return;
+  const boq = await ownerDb.boqItem.findFirst({ where: { projectId: project.id, code: "CEM" } });
+  if (!boq) {
+    await ownerDb.boqItem.create({
+      data: {
+        organizationId: org.id,
+        projectId: project.id,
+        materialId: material.id,
+        code: "CEM",
+        description: "OPC cement",
+        uom: "bag",
+        normQtyPerSqft: "0.400000",
+        wastageAllowancePercent: "2",
+      },
+    });
+  }
+  const issued = await ownerDb.materialIssue.count({ where: { organizationId: org.id } });
+  if (issued > 0) return;
+  const store = await ownerDb.store.findFirst({ where: { projectId: project.id, deletedAt: null } });
+  if (!store) return;
+  const { issueMaterial } = await import("../src/server/materials");
+  await issueMaterial(
+    {
+      organizationId: org.id,
+      userId: engineer.id,
+      role: "SITE_ENGINEER",
+      partyId: null,
+      ipAddress: null,
+      userAgent: "seed",
+      deviceId: null,
+      requestId: "seed-materials",
+    },
+    {
+      storeId: store.id,
+      materialId: material.id,
+      quantity: "10",
+      wastageQuantity: "1",
+      wastageReason: "Bags split while stacking",
+      issuedOn: "2026-04-22",
+    },
+  );
 }
 
 async function ensurePartners(): Promise<void> {

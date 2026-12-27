@@ -88,6 +88,9 @@ const ENTITY_TYPE: Record<string, RecordRef> = {
   UnitAllocation: "UNIT_ALLOCATION",
   ShareComputation: "SHARE_COMPUTATION",
   ShareLedgerEntry: "SHARE_LEDGER",
+  BoqItem: "BOQ_ITEM",
+  MaterialIssue: "MATERIAL_ISSUE",
+  MaterialIssueLine: "MATERIAL_ISSUE_LINE",
 };
 
 const VENDOR_UPLOAD = new Set(["VendorInvoice", "VendorInvoiceLine", "Document"]);
