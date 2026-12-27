@@ -9,7 +9,7 @@
     "lint": "next lint",
     "db:validate": "prisma validate && prisma format --check",
     "test": "node --import tsx --test src/lib/money/formulas.test.ts src/lib/money/share.test.ts src/lib/gst/gstin.test.ts src/lib/integrity/hash.test.ts src/lib/identity/normalize.test.ts src/lib/area/variance.test.ts src/lib/money/display.test.ts src/lib/money/schedule.test.ts src/lib/money/procurement.test.ts src/server/permissions.test.ts src/server/approval-rules.test.ts src/server/period-rules.test.ts src/server/chain.test.ts src/server/journal-rules.test.ts",
-    "test:integration": "node --env-file=.env --import tsx --test --test-concurrency=1 src/server/access.integration.test.ts src/server/projects.integration.test.ts src/server/finance.integration.test.ts src/server/sales.integration.test.ts src/server/vendors.integration.test.ts src/server/partners.integration.test.ts",
+    "test:integration": "node --env-file=.env --import tsx --test --test-concurrency=1 src/server/access.integration.test.ts src/server/projects.integration.test.ts src/server/finance.integration.test.ts src/server/sales.integration.test.ts src/server/vendors.integration.test.ts src/server/partners.integration.test.ts src/server/materials.integration.test.ts",
     "db:up": "docker compose up -d --wait",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
