@@ -15,7 +15,8 @@
 // src/lib/integrity/hash.ts. Genesis prev_hash is 64 zeros.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
