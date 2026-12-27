@@ -91,6 +91,17 @@ const ENTITY_TYPE: Record<string, RecordRef> = {
   BoqItem: "BOQ_ITEM",
   MaterialIssue: "MATERIAL_ISSUE",
   MaterialIssueLine: "MATERIAL_ISSUE_LINE",
+  ContractorProfile: "CONTRACTOR_PROFILE",
+  Worker: "WORKER",
+  WorkOrder: "WORK_ORDER",
+  WorkOrderLine: "WORK_ORDER_LINE",
+  MeasurementEntry: "MEASUREMENT",
+  RaBill: "RA_BILL",
+  RaBillLine: "RA_BILL_LINE",
+  RetentionEntry: "RETENTION_ENTRY",
+  ContractorAdvance: "CONTRACTOR_ADVANCE",
+  AdvanceRecovery: "ADVANCE_RECOVERY",
+  LabourAttendance: "LABOUR_ATTENDANCE",
 };
 
 const VENDOR_UPLOAD = new Set(["VendorInvoice", "VendorInvoiceLine", "Document"]);

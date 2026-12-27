@@ -553,7 +553,7 @@ describe("auth, tenants, audit, and the hash chain", () => {
     });
     assert.deepEqual(
       names.map((party) => party.displayName),
-      ["Anika Shah", "Kaveri Cement", "Lotus Stone", "Meera Iyer", "Nandi Sand", "Nikhil Shetty", "Rohit Menon"],
+      ["Anika Shah", "Deccan Blockwork", "Kaveri Cement", "Lotus Stone", "Meera Iyer", "Nandi Sand", "Nikhil Shetty", "Rohit Menon"],
     );
 
     const { token } = await requestSignIn("dev.krishnan@red-earth.example");
