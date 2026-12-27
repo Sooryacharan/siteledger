@@ -420,6 +420,90 @@ export async function seed(): Promise<void> {
   await ensureVendors();
   await ensurePartners();
   await ensureMaterials();
+  await ensureContractors();
+}
+
+async function ensureContractors(): Promise<void> {
+  const org = await ownerDb.organization.findUnique({ where: { slug: "red-earth" } });
+  const manager = await ownerDb.user.findUnique({ where: { email: "leela.menon@red-earth.example" } });
+  const engineer = await ownerDb.user.findUnique({ where: { email: "imran.qureshi@red-earth.example" } });
+  const finance = await ownerDb.user.findUnique({ where: { email: "dev.krishnan@red-earth.example" } });
+  const project = org ? await ownerDb.project.findFirst({ where: { organizationId: org.id, code: "SAFFRON" } }) : null;
+  if (!org || !manager || !engineer || !finance || !project) return;
+  const financeCtx = {
+    organizationId: org.id,
+    userId: finance.id,
+    role: "FINANCE" as const,
+    partyId: null,
+    ipAddress: null,
+    userAgent: "seed",
+    deviceId: null,
+    requestId: "seed-contractors",
+  };
+  for (const account of [
+    { code: "1600", name: "Contractor advances", accountType: "ASSET" as const, normalBalance: "DEBIT" as const },
+    { code: "2500", name: "Retention held", accountType: "LIABILITY" as const, normalBalance: "CREDIT" as const },
+    { code: "2600", name: "Owed to contractors", accountType: "LIABILITY" as const, normalBalance: "CREDIT" as const },
+  ]) {
+    const existing = await ownerDb.glAccount.findFirst({ where: { organizationId: org.id, code: account.code } });
+    if (!existing) await addAccount(financeCtx, account);
+  }
+  const existingBill = await ownerDb.raBill.count({ where: { organizationId: org.id } });
+  if (existingBill > 0) return;
+  const managerCtx = { ...financeCtx, userId: manager.id, role: "PROJECT_MANAGER" as const };
+  const engineerCtx = { ...financeCtx, userId: engineer.id, role: "SITE_ENGINEER" as const };
+  const bank = await ownerDb.bankAccount.findFirst({ where: { organizationId: org.id, isCash: true } });
+  if (!bank) return;
+  const {
+    addContractor,
+    addWorker,
+    checkMeasurement,
+    createRaBill,
+    createWorkOrder,
+    markAttendance,
+    payContractor,
+    postRaBill,
+    recordAdvance,
+    recordMeasurement,
+  } = await import("../src/server/contractors");
+  const contractor =
+    (await ownerDb.party.findFirst({ where: { organizationId: org.id, displayName: "Deccan Blockwork" } })) ??
+    (await addContractor(managerCtx, "Deccan Blockwork", "5"));
+  const order =
+    (await ownerDb.workOrder.findFirst({ where: { organizationId: org.id, contractorPartyId: contractor.id, deletedAt: null } })) ??
+    (await createWorkOrder(managerCtx, {
+      projectId: project.id,
+      contractorPartyId: contractor.id,
+      title: "Blockwork",
+      quantity: "1000",
+      rateRupees: "100",
+      uom: "sqft",
+    }));
+  const existingAdvance = await ownerDb.contractorAdvance.findFirst({ where: { workOrderId: order.id } });
+  const advance =
+    existingAdvance ??
+    (await recordAdvance(financeCtx, { workOrderId: order.id, rupees: "5000", advancedOn: "2026-04-21" }));
+  const advancePaid = await ownerDb.paymentAllocation.findFirst({ where: { contractorAdvanceId: advance.id } });
+  if (!advancePaid) {
+    await payContractor(financeCtx, { advanceId: advance.id, bankAccountId: bank.id, paidOn: "2026-04-21" });
+  }
+  const measurement = await recordMeasurement(engineerCtx, {
+    workOrderId: order.id,
+    quantity: "200",
+    measuredOn: "2026-04-24",
+    locationNote: "Tower A ground floor",
+  });
+  await checkMeasurement(managerCtx, measurement.id);
+  const bill = await createRaBill(managerCtx, { workOrderId: order.id, periodEnd: "2026-04-25" });
+  await postRaBill(financeCtx, bill.id);
+  const worker = await addWorker(engineerCtx, { name: "Farhan Ali", rupees: "800", contractorPartyId: contractor.id });
+  await markAttendance(engineerCtx, {
+    projectId: project.id,
+    workerId: worker.id,
+    workDate: "2026-04-24",
+    status: "HALF_DAY",
+    overtimeHours: "2",
+  });
 }
 
 async function ensureMaterials(): Promise<void> {
